@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Aventura de coordinación ojo-mano</title>
+  <style>
+    :root {
+      --bg: #eef7ff;
+      --card: #ffffff;
+      --text: #18324a;
+      --muted: #61788d;
+      --accent: #7c4dff;
+      --accent-dark: #5b31d6;
+      --soft: #efe9ff;
+      --border: #cfdce8;
+      --success: #1f9d55;
+      --danger: #d64545;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, #dff3ff 0%, #f9fcff 100%);
+      padding: 16px;
+    }
+
+    .app {
+      width: min(900px, 100%);
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      margin: 4px 0 14px;
+      font-size: clamp(25px, 5vw, 40px);
+    }
+
+    .subtitle {
+      text-align: center;
+      color: var(--muted);
+      margin: -6px 0 16px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      text-align: center;
+      padding: 10px 5px;
+      box-shadow: 0 5px 12px rgba(39, 76, 119, 0.08);
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .stat-value {
+      font-size: clamp(22px, 4vw, 32px);
+      font-weight: bold;
+      margin-top: 4px;
+    }
+
+    .controls {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 6px 16px rgba(39, 76, 119, 0.08);
+    }
+
+    .selectors {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      font-size: 15px;
+    }
+
+    select {
+      width: 100%;
+      margin-top: 6px;
+      padding: 12px;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      background: white;
+      color: var(--text);
+      font-size: 17px;
+    }
+
+    #startBtn {
+      width: 100%;
+      margin-top: 12px;
+      border: none;
+      border-radius: 16px;
+      padding: 15px;
+      background: var(--accent);
+      color: white;
+      font-size: 19px;
+      font-weight: bold;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    #startBtn:active {
+      background: var(--accent-dark);
+      transform: scale(0.99);
+    }
+
+    #message {
+      text-align: center;
+      min-height: 24px;
+      font-size: 18px;
+      font-weight: bold;
+      margin: 12px 0 8px;
+    }
+
+    .progress-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #e1e8ef;
+    }
+
+    #progress {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #7c4dff, #00bcd4);
+      transition: width 0.25s ease;
+    }
+
+    #gameArea {
+      position: relative;
+      width: 100%;
+      height: min(56vh, 500px);
+      min-height: 390px;
+      overflow: hidden;
+      border: 4px solid white;
+      border-radius: 28px;
+      background:
+        radial-gradient(circle at 10% 20%, rgba(255,255,255,.9) 0 26px, transparent 27px),
+        radial-gradient(circle at 84% 14%, rgba(255,255,255,.8) 0 22px, transparent 23px),
+        linear-gradient(180deg, #a9e4ff 0 69%, #9bdd83 70% 100%);
+      box-shadow: 0 10px 24px rgba(39, 76, 119, 0.14);
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    .decor {
+      position: absolute;
+      pointer-events: none;
+      font-size: 34px;
+    }
+
+    #intro {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 2;
+    }
+
+    #introBox {
+      background: rgba(255,255,255,.88);
+      border: 3px solid white;
+      border-radius: 24px;
+      padding: 22px;
+      max-width: 470px;
+      backdrop-filter: blur(3px);
+    }
+
+    #introCharacter {
+      font-size: 72px;
+    }
+
+    .game-button {
+      position: absolute;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: rgba(255,255,255,.94);
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+      z-index: 4;
+    }
+
+    #target {
+      border: 5px solid var(--accent);
+      font-size: 56px;
+    }
+
+    #bonus {
+      width: 72px;
+      height: 72px;
+      border: 4px dashed #f6b900;
+      font-size: 44px;
+    }
+
+    #bomb {
+      width: 72px;
+      height: 72px;
+      border: 4px solid #333;
+      font-size: 44px;
+    }
+
+    #floatingText {
+      position: absolute;
+      display: none;
+      font-size: 24px;
+      font-weight: bold;
+      color: var(--accent-dark);
+      pointer-events: none;
+      z-index: 8;
+    }
+
+    .legend {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .legend-item {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 10px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: bold;
+    }
+
+    .legend-icon {
+      font-size: 30px;
+    }
+
+    .celebrate {
+      animation: celebrate 0.45s ease;
+    }
+
+    .shake {
+      animation: shake 0.35s ease;
+    }
+
+    @keyframes celebrate {
+      0% { transform: scale(1) rotate(0); }
+      45% { transform: scale(1.3) rotate(-12deg); }
+      75% { transform: scale(.92) rotate(12deg); }
+      100% { transform: scale(1) rotate(0); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-10px); }
+      50% { transform: translateX(10px); }
+      75% { transform: translateX(-6px); }
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 8px; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .selectors { grid-template-columns: 1fr; }
+      #gameArea { min-height: 420px; }
+      .legend-item { font-size: 13px; padding: 8px 4px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <h1>🎯 Aventura ojo-mano</h1>
+    <p class="subtitle">Toca el personaje, atrapa la estrella dorada y evita la bomba.</p>
+
+    <section class="stats">
+      <div class="stat">
+        <div class="stat-label">Puntos</div>
+        <div id="score" class="stat-value">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Tiempo</div>
+        <div id="time" class="stat-value">35</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Vidas</div>
+        <div id="lives" class="stat-value">❤️❤️❤️</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Nivel</div>
+        <div id="level" class="stat-value">1</div>
+      </div>
+    </section>
+
+    <section class="controls">
+      <div class="selectors">
+        <label>
+          Personaje
+          <select id="character">
+            <option value="⭐">Estrella mágica</option>
+            <option value="🐸">Ranita saltarina</option>
+            <option value="🚀">Cohete espacial</option>
+            <option value="🦖">Dinosaurio veloz</option>
+            <option value="🐰">Conejito alegre</option>
+          </select>
+        </label>
+
+        <label>
+          Dificultad
+          <select id="difficulty">
+            <option value="easy">Fácil</option>
+            <option value="medium">Medio</option>
+            <option value="hard">Difícil</option>
+          </select>
+        </label>
+      </div>
+
+      <button id="startBtn" type="button">Comenzar aventura</button>
+      <p id="message" aria-live="polite">¡Prepárate para jugar!</p>
+
+      <div class="progress-row">
+        <strong>Progreso</strong>
+        <div class="progress-track">
+          <div id="progress"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="gameArea" aria-label="Área de juego">
+      <span class="decor" style="left:5%;top:5%">☁️</span>
+      <span class="decor" style="right:7%;top:12%">☁️</span>
+      <span class="decor" style="left:7%;bottom:5%">🌳</span>
+      <span class="decor" style="right:9%;bottom:5%">🌈</span>
+
+      <div id="intro">
+        <div id="introBox">
+          <div id="introCharacter">⭐</div>
+          <h2>¡Misión de coordinación!</h2>
+          <p>Toca el personaje antes de que cambie de lugar.</p>
+          <p><strong>No toques la bomba 💣.</strong></p>
+        </div>
+      </div>
+
+      <button id="target" class="game-button" type="button" aria-label="Tocar personaje"></button>
+      <button id="bonus" class="game-button" type="button" aria-label="Tocar estrella dorada">🌟</button>
+      <button id="bomb" class="game-button" type="button" aria-label="Bomba, no tocar">💣</button>
+      <div id="floatingText">+1</div>
+    </section>
+
+    <section class="legend">
+      <div class="legend-item">
+        <div class="legend-icon">🎯</div>
+        Toca rápido
+      </div>
+      <div class="legend-item">
+        <div class="legend-icon">🌟</div>
+        Bonus +3
+      </div>
+      <div class="legend-item">
+        <div class="legend-icon">💣</div>
+        No tocar
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const scoreEl = document.getElementById('score');
+    const timeEl = document.getElementById('time');
+    const livesEl = document.getElementById('lives');
+    const levelEl = document.getElementById('level');
+    const progressEl = document.getElementById('progress');
+    const messageEl = document.getElementById('message');
+    const gameArea = document.getElementById('gameArea');
+    const target = document.getElementById('target');
+    const bonus = document.getElementById('bonus');
+    const bomb = document.getElementById('bomb');
+    const intro = document.getElementById('intro');
+    const introBox = document.getElementById('introBox');
+    const introCharacter = document.getElementById('introCharacter');
+    const floatingText = document.getElementById('floatingText');
+    const startBtn = document.getElementById('startBtn');
+    const difficulty = document.getElementById('difficulty');
+    const character = document.getElementById('character');
+
+    let score = 0;
+    let timeLeft = 35;
+    let lives = 3;
+    let combo = 0;
+    let playing = false;
+    let timer = null;
+    let moveTimer = null;
+    let bonusTimer = null;
+    let bombTimer = null;
+    let audioContext = null;
+
+    const settings = {
+      easy: { size: 100, interval: 1750, bombChance: 0.22 },
+      medium: { size: 82, interval: 1250, bombChance: 0.33 },
+      hard: { size: 66, interval: 900, bombChance: 0.45 }
+    };
+
+    function playTone(frequency, duration, type = 'sine') {
+      try {
+        if (!audioContext) {
+          audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+
+        oscillator.type = type;
+        oscillator.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.14, audioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(
+          0.001,
+          audioContext.currentTime + duration
+        );
+
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+        oscillator.start();
+        oscillator.stop(audioContext.currentTime + duration);
+      } catch (error) {
+        console.log('Audio no disponible.');
+      }
+    }
+
+    function levelFromScore() {
+      if (score >= 22) return 4;
+      if (score >= 14) return 3;
+      if (score >= 7) return 2;
+      return 1;
+    }
+
+    function updateHud() {
+      scoreEl.textContent = score;
+      timeEl.textContent = timeLeft;
+      livesEl.textContent = lives > 0 ? '❤️'.repeat(lives) : '—';
+      levelEl.textContent = levelFromScore();
+      progressEl.style.width = Math.min(100, (score / 25) * 100) + '%';
+    }
+
+    function randomPosition(element, size) {
+      const maxX = Math.max(0, gameArea.clientWidth - size - 14);
+      const maxY = Math.max(0, gameArea.clientHeight - size - 14);
+
+      element.style.left = (7 + Math.random() * maxX) + 'px';
+      element.style.top = (7 + Math.random() * maxY) + 'px';
+    }
+
+    function moveTarget() {
+      if (!playing) return;
+
+      const config = settings[difficulty.value];
+      const level = levelFromScore();
+      const size = Math.max(54, config.size - ((level - 1) * 7));
+
+      target.style.width = size + 'px';
+      target.style.height = size + 'px';
+      target.style.fontSize = Math.round(size * 0.58) + 'px';
+      target.textContent = character.value;
+      target.style.display = 'flex';
+
+      randomPosition(target, size);
+
+      clearTimeout(moveTimer);
+      moveTimer = setTimeout(() => {
+        if (!playing) return;
+        combo = 0;
+        messageEl.textContent = '¡Casi! Mira bien dónde aparece.';
+        moveTarget();
+      }, Math.max(650, config.interval - ((level - 1) * 130)));
+    }
+
+    function scheduleBonus() {
+      clearTimeout(bonusTimer);
+      bonusTimer = setTimeout(showBonus, 4000 + Math.random() * 3200);
+    }
+
+    function showBonus() {
+      if (!playing) return;
+
+      bonus.style.display = 'flex';
+      randomPosition(bonus, 72);
+
+      clearTimeout(bonusTimer);
+      bonusTimer = setTimeout(() => {
+        bonus.style.display = 'none';
+        scheduleBonus();
+      }, 2200);
+    }
+
+    function scheduleBomb() {
+      clearTimeout(bombTimer);
+      bombTimer = setTimeout(showBomb, 2300 + Math.random() * 2500);
+    }
+
+    function showBomb() {
+      if (!playing) return;
+
+      if (Math.random() > settings[difficulty.value].bombChance) {
+        scheduleBomb();
+        return;
+      }
+
+      bomb.style.display = 'flex';
+      randomPosition(bomb, 72);
+
+      clearTimeout(bombTimer);
+      bombTimer = setTimeout(() => {
+        bomb.style.display = 'none';
+        scheduleBomb();
+      }, 1800);
+    }
+
+    function showFloating(text, element) {
+      floatingText.textContent = text;
+      floatingText.style.left = element.style.left;
+      floatingText.style.top = element.style.top;
+      floatingText.style.display = 'block';
+
+      floatingText.animate(
+        [
+          { transform: 'translateY(0)', opacity: 1 },
+          { transform: 'translateY(-55px)', opacity: 0 }
+        ],
+        { duration: 700 }
+      );
+
+      setTimeout(() => {
+        floatingText.style.display = 'none';
+      }, 680);
+    }
+
+    function stopTimers() {
+      clearInterval(timer);
+      clearTimeout(moveTimer);
+      clearTimeout(bonusTimer);
+      clearTimeout(bombTimer);
+    }
+
+    function finishGame(won = false) {
+      playing = false;
+      stopTimers();
+
+      target.style.display = 'none';
+      bonus.style.display = 'none';
+      bomb.style.display = 'none';
+      intro.style.display = 'grid';
+      startBtn.textContent = 'Jugar otra vez';
+
+      let title = '¡Buen intento!';
+      let icon = '👏';
+
+      if (won || score >= 25) {
+        title = '¡Misión completada!';
+        icon = '🏆';
+        playTone(660, 0.18);
+        setTimeout(() => playTone(880, 0.25), 170);
+      } else if (score >= 15) {
+        title = '¡Excelente coordinación!';
+        icon = '🌟';
+      } else if (score >= 8) {
+        title = '¡Muy buen trabajo!';
+        icon = '🎉';
+      }
+
+      introBox.innerHTML = `
+        <div style="font-size:72px">${icon}</div>
+        <h2>${title}</h2>
+        <p>Lograste <strong>${score} puntos</strong>.</p>
+        <p>Nivel alcanzado: <strong>${levelFromScore()}</strong></p>
+      `;
+
+      messageEl.textContent = title;
+    }
+
+    function startGame() {
+      stopTimers();
+
+      score = 0;
+      timeLeft = 35;
+      lives = 3;
+      combo = 0;
+      playing = true;
+
+      intro.style.display = 'none';
+      bonus.style.display = 'none';
+      bomb.style.display = 'none';
+      startBtn.textContent = 'Reiniciar aventura';
+      messageEl.textContent = '¡Atrápalo!';
+
+      updateHud();
+      moveTarget();
+      scheduleBonus();
+      scheduleBomb();
+      playTone(440, 0.14);
+
+      timer = setInterval(() => {
+        timeLeft -= 1;
+        updateHud();
+
+        if (timeLeft <= 0) {
+          finishGame(false);
+        }
+      }, 1000);
+    }
+
+    target.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      if (!playing) return;
+
+      combo += 1;
+      const gained = combo >= 4 ? 2 : 1;
+      score += gained;
+
+      target.classList.remove('celebrate');
+      void target.offsetWidth;
+      target.classList.add('celebrate');
+
+      showFloating(gained === 2 ? '+2 COMBO' : '+1', target);
+      playTone(combo >= 4 ? 760 : 580, 0.12);
+
+      if (combo >= 4) {
+        messageEl.textContent = '🔥 ¡Súper combo!';
+      } else {
+        const messages = ['¡Genial!', '¡Muy bien!', '¡Excelente!', '¡Sigue así!'];
+        messageEl.textContent = messages[score % messages.length];
+      }
+
+      updateHud();
+
+      if (score >= 25) {
+        finishGame(true);
+        return;
+      }
+
+      moveTarget();
+    });
+
+    bonus.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      if (!playing) return;
+
+      score += 3;
+      bonus.style.display = 'none';
+      showFloating('+3 BONUS', bonus);
+      messageEl.textContent = '🌟 ¡Estrella dorada! +3 puntos';
+      playTone(880, 0.18, 'triangle');
+      updateHud();
+
+      if (score >= 25) {
+        finishGame(true);
+      } else {
+        scheduleBonus();
+      }
+    });
+
+    bomb.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      if (!playing) return;
+
+      lives -= 1;
+      combo = 0;
+      bomb.style.display = 'none';
+
+      gameArea.classList.remove('shake');
+      void gameArea.offsetWidth;
+      gameArea.classList.add('shake');
+
+      messageEl.textContent = '💣 ¡Cuidado! No toques la bomba.';
+      playTone(150, 0.25, 'sawtooth');
+      updateHud();
+
+      if (lives <= 0) {
+        finishGame(false);
+      } else {
+        scheduleBomb();
+      }
+    });
+
+    character.addEventListener('change', () => {
+      introCharacter.textContent = character.value;
+      if (!playing) {
+        target.textContent = character.value;
+      }
+    });
+
+    startBtn.addEventListener('click', startGame);
+
+    window.addEventListener('resize', () => {
+      if (playing) moveTarget();
+    });
+  </script>
+</body>
+</html>
